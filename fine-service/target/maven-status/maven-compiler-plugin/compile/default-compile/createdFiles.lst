@@ -1,0 +1,6 @@
+com\archivalia\fine\controller\FineController.class
+com\archivalia\fine\service\FineService.class
+com\archivalia\fine\model\Fine.class
+com\archivalia\fine\model\Fine$FineStatus.class
+com\archivalia\fine\FineServiceApplication.class
+com\archivalia\fine\repository\FineRepository.class

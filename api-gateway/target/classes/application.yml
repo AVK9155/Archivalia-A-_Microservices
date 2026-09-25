@@ -1,0 +1,67 @@
+﻿server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      routes:
+        # Route 1: Book Service - all /api/books/** goes to book-service
+        - id: book-service
+          uri: lb://BOOK-SERVICE     # lb:// means Load Balanced via Eureka
+          predicates:
+            - Path=/api/books/**
+          filters:
+            - AuthFilter  # Our custom JWT filter runs here
+
+        # Route 2: Borrow Service - all /api/borrow/** goes to borrow-service
+        - id: borrow-service
+          uri: lb://BORROW-SERVICE
+          predicates:
+            - Path=/api/borrow/**
+          filters:
+            - AuthFilter
+
+        # Route 3: Fine Service - all /api/fine/** goes to fine-service
+        - id: fine-service
+          uri: lb://FINE-SERVICE
+          predicates:
+            - Path=/api/fine/**
+          filters:
+            - AuthFilter
+
+        # Route 4: Auth endpoint - NO JWT filter (login/register are public)
+        - id: auth-route
+          uri: lb://BOOK-SERVICE
+          predicates:
+            - Path=/api/auth/**
+
+      # Open endpoints that DON'T need JWT
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins: "*"
+            allowedMethods: "*"
+            allowedHeaders: "*"
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    prefer-ip-address: true
+
+# JWT secret key (same key used in ALL services to verify tokens)
+jwt:
+  secret: archivalia-super-secret-key-for-jwt-signing-must-be-256-bits-long
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG

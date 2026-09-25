@@ -1,0 +1,4 @@
+com\archivalia\gateway\ApiGatewayApplication.class
+com\archivalia\gateway\filter\AuthFilter$Config.class
+com\archivalia\gateway\util\JwtUtil.class
+com\archivalia\gateway\filter\AuthFilter.class

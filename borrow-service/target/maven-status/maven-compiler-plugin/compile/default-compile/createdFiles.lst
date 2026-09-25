@@ -1,0 +1,8 @@
+com\archivalia\borrow\model\BorrowRecord.class
+com\archivalia\borrow\client\FineClient.class
+com\archivalia\borrow\controller\BorrowController.class
+com\archivalia\borrow\model\BorrowRecord$BorrowStatus.class
+com\archivalia\borrow\repository\BorrowRepository.class
+com\archivalia\borrow\BorrowServiceApplication.class
+com\archivalia\borrow\service\BorrowService.class
+com\archivalia\borrow\client\BookClient.class

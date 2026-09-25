@@ -1,0 +1,6 @@
+com\archivalia\book\model\Book$BookStatus.class
+com\archivalia\book\controller\BookController.class
+com\archivalia\book\model\Book.class
+com\archivalia\book\repository\BookRepository.class
+com\archivalia\book\BookServiceApplication.class
+com\archivalia\book\service\BookService.class
