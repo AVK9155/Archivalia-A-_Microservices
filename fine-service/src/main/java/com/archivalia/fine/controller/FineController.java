@@ -99,4 +99,19 @@ public class FineController {
     public ResponseEntity<List<Fine>> getAllFines() {
         return ResponseEntity.ok(fineService.getAllFines());
     }
+
+    /**
+     * DELETE a fine (waive / cancel - ADMIN only).
+     */
+    @DeleteMapping("/{fineId}")
+    public ResponseEntity<?> deleteFine(
+            @PathVariable Long fineId,
+            @RequestHeader(value = "X-Auth-Role", required = false) String role) {
+        if (role != null && !"ADMIN".equalsIgnoreCase(role)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("error", "Access Denied: Only ADMIN role can waive or delete fines"));
+        }
+        fineService.deleteFine(fineId);
+        return ResponseEntity.noContent().build();
+    }
 }

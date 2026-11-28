@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 import java.security.Key;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -44,6 +45,12 @@ public class BookController {
 
     @Value("${jwt.secret}")
     private String jwtSecret;
+
+    @Value("${server.port:8081}")
+    private String serverPort;
+
+    @Value("${spring.application.name:BOOK-SERVICE}")
+    private String appName;
 
     // =============================
     // AUTH ENDPOINTS (public)
@@ -126,23 +133,60 @@ public class BookController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    /** POST - Add new book */
+    /** POST - Add new book (ADMIN only - RBAC) */
     @PostMapping("/api/books")
-    public ResponseEntity<Book> addBook(@RequestBody Book book) {
+    public ResponseEntity<?> addBook(
+            @RequestHeader(value = "X-Auth-Role", required = false) String role,
+            @RequestBody Book book) {
+        if (role != null && !"ADMIN".equalsIgnoreCase(role)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("error", "Access Denied: Only ADMIN role can add new books to the catalog"));
+        }
         return ResponseEntity.status(HttpStatus.CREATED).body(bookService.addBook(book));
     }
 
-    /** PUT - Update book */
+    /** PUT - Update book (ADMIN only - RBAC) */
     @PutMapping("/api/books/{id}")
-    public ResponseEntity<Book> updateBook(@PathVariable Long id, @RequestBody Book book) {
+    public ResponseEntity<?> updateBook(
+            @PathVariable Long id,
+            @RequestHeader(value = "X-Auth-Role", required = false) String role,
+            @RequestBody Book book) {
+        if (role != null && !"ADMIN".equalsIgnoreCase(role)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("error", "Access Denied: Only ADMIN role can update books"));
+        }
         return ResponseEntity.ok(bookService.updateBook(id, book));
     }
 
-    /** DELETE - Remove book */
+    /** DELETE - Remove book (ADMIN only - RBAC) */
     @DeleteMapping("/api/books/{id}")
-    public ResponseEntity<Void> deleteBook(@PathVariable Long id) {
+    public ResponseEntity<?> deleteBook(
+            @PathVariable Long id,
+            @RequestHeader(value = "X-Auth-Role", required = false) String role) {
+        if (role != null && !"ADMIN".equalsIgnoreCase(role)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("error", "Access Denied: Only ADMIN role can delete books"));
+        }
         bookService.deleteBook(id);
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * GET - Load Balancing Verification Endpoint
+     * Returns server port and instance ID to visibly demonstrate Gateway Round-Robin Load Balancing.
+     */
+    @GetMapping("/api/books/loadbalance-info")
+    public ResponseEntity<Map<String, Object>> getLoadBalanceInfo() {
+        Map<String, Object> info = new LinkedHashMap<>();
+        info.put("service", appName);
+        info.put("serverPort", serverPort);
+        info.put("instanceId", appName + ":" + serverPort);
+        info.put("message", "Request served successfully by instance running on port " + serverPort);
+        info.put("timestamp", new Date().toString());
+        return ResponseEntity.ok()
+                .header("X-Served-By-Port", serverPort)
+                .header("X-Instance-Id", appName + ":" + serverPort)
+                .body(info);
     }
 
     /** GET - Search books */

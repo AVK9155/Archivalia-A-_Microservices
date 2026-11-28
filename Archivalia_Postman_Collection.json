@@ -1,24 +1,28 @@
-﻿{
+{
   "info": {
-    "name": "Archivalia - SOA Microservices Demo",
-    "_postman_id": "archivalia-soa-2026",
-    "description": "Complete API collection for Archivalia E-Library System. Run in ORDER for best demo.",
+    "name": "Archivalia - Complete SOA Microservices Showcase",
+    "_postman_id": "archivalia-soa-rubric-2026",
+    "description": "Comprehensive Postman test collection for Archivalia: Microservices Architecture, Robust JWT Authentication (with RBAC), 100% CRUD Operations, and Client-Side Load Balancing (Eureka + Spring Cloud Gateway).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     { "key": "gateway", "value": "http://localhost:8080" },
-    { "key": "token", "value": "" }
+    { "key": "token", "value": "" },
+    { "key": "userToken", "value": "" },
+    { "key": "createdBookId", "value": "7" }
   ],
   "item": [
     {
-      "name": "STEP 1 - Authentication",
+      "name": "STEP 1 - Authentication & RBAC (Rubric: Robust & Secure JWT)",
       "item": [
         {
-          "name": "1. Login as Admin (Get JWT Token)",
+          "name": "1. Login as Admin (Saves Admin Token)",
           "event": [{ "listen": "test", "script": { "exec": [
             "var resp = pm.response.json();",
             "pm.collectionVariables.set('token', resp.token);",
-            "console.log('Token saved:', resp.token);"
+            "pm.test('Status is 200 OK', function () { pm.response.to.have.status(200); });",
+            "pm.test('Admin role received', function () { pm.expect(resp.role).to.eql('ADMIN'); });",
+            "console.log('Admin Token saved:', resp.token);"
           ]}}],
           "request": {
             "method": "POST",
@@ -28,7 +32,14 @@
           }
         },
         {
-          "name": "2. Login as Student User",
+          "name": "2. Login as Student User (Saves Student Token)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "var resp = pm.response.json();",
+            "pm.collectionVariables.set('userToken', resp.token);",
+            "pm.test('Status is 200 OK', function () { pm.response.to.have.status(200); });",
+            "pm.test('User role received', function () { pm.expect(resp.role).to.eql('USER'); });",
+            "console.log('User Token saved:', resp.token);"
+          ]}}],
           "request": {
             "method": "POST",
             "header": [{"key": "Content-Type", "value": "application/json"}],
@@ -37,19 +48,80 @@
           }
         },
         {
-          "name": "3. Try WITHOUT Token (Should fail 401)",
+          "name": "3. Security Wall: Request WITHOUT Token (Expect 401)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Gateway blocks unauthorized request (401)', function () { pm.response.to.have.status(401); });"
+          ]}}],
           "request": {
             "method": "GET",
+            "url": { "raw": "{{gateway}}/api/books", "host": ["{{gateway}}"], "path": ["api","books"] }
+          }
+        },
+        {
+          "name": "4. Security Wall: Malformed Token (Expect 401)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Gateway rejects invalid token signature (401)', function () { pm.response.to.have.status(401); });"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer this-is-an-invalid-fake-token"}],
+            "url": { "raw": "{{gateway}}/api/books", "host": ["{{gateway}}"], "path": ["api","books"] }
+          }
+        },
+        {
+          "name": "5. RBAC Defense: Student tries to Delete Book (Expect 403 Forbidden)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('RBAC successfully blocked student user from admin action (403)', function () { pm.response.to.have.status(403); });"
+          ]}}],
+          "request": {
+            "method": "DELETE",
+            "header": [{"key": "Authorization", "value": "Bearer {{userToken}}"}],
+            "url": { "raw": "{{gateway}}/api/books/1", "host": ["{{gateway}}"], "path": ["api","books","1"] }
+          }
+        },
+        {
+          "name": "6. RBAC Defense: Student tries to Add Book (Expect 403 Forbidden)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('RBAC blocked non-admin creation (403)', function () { pm.response.to.have.status(403); });"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{userToken}}"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": { "mode": "raw", "raw": "{\"title\": \"Hacker Handbook\", \"author\": \"Anonymous\", \"totalCopies\": 1}" },
             "url": { "raw": "{{gateway}}/api/books", "host": ["{{gateway}}"], "path": ["api","books"] }
           }
         }
       ]
     },
     {
-      "name": "STEP 2 - Book Service",
+      "name": "STEP 2 - Complete CRUD Operations (Rubric: 100% CRUD)",
       "item": [
         {
-          "name": "4. Get All Books",
+          "name": "7. [CREATE] Add New Book (Admin Only)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "var resp = pm.response.json();",
+            "pm.test('Book created (201)', function () { pm.response.to.have.status(201); });",
+            "if (resp.id) { pm.collectionVariables.set('createdBookId', resp.id); }"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{token}}"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": { "mode": "raw", "raw": "{\"title\": \"SOA with Spring Boot\", \"author\": \"Damu Balaji\", \"isbn\": \"978-0000000001\", \"category\": \"Software Architecture\", \"type\": \"E-Book\", \"description\": \"Microservices, Service Discovery, and API Gateway implementation guide\", \"totalCopies\": 3}" },
+            "url": { "raw": "{{gateway}}/api/books", "host": ["{{gateway}}"], "path": ["api","books"] }
+          }
+        },
+        {
+          "name": "8. [READ] Get All Books",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Status is 200 OK', function () { pm.response.to.have.status(200); });",
+            "pm.test('Response contains books list', function () { pm.expect(pm.response.json().length).to.be.above(0); });"
+          ]}}],
           "request": {
             "method": "GET",
             "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
@@ -57,15 +129,27 @@
           }
         },
         {
-          "name": "5. Search Books (keyword=spring)",
+          "name": "9. [READ] Get Single Book by ID (Book 1)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Status is 200 OK', function () { pm.response.to.have.status(200); });",
+            "pm.test('Returned correct book ID', function () { pm.expect(pm.response.json().id).to.eql(1); });"
+          ]}}],
           "request": {
             "method": "GET",
             "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
-            "url": { "raw": "{{gateway}}/api/books/search?keyword=spring", "host": ["{{gateway}}"], "path": ["api","books","search"], "query": [{"key":"keyword","value":"spring"}] }
+            "url": { "raw": "{{gateway}}/api/books/1", "host": ["{{gateway}}"], "path": ["api","books","1"] }
           }
         },
         {
-          "name": "6. Get Available Books",
+          "name": "10. [READ] Search Books (keyword=algorithms)",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+            "url": { "raw": "{{gateway}}/api/books/search?keyword=algorithms", "host": ["{{gateway}}"], "path": ["api","books","search"], "query": [{"key":"keyword","value":"algorithms"}] }
+          }
+        },
+        {
+          "name": "11. [READ] Get Available Books Only",
           "request": {
             "method": "GET",
             "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
@@ -73,32 +157,53 @@
           }
         },
         {
-          "name": "7. Add New Book (Admin)",
+          "name": "12. [UPDATE] Update Book Details (Admin Only)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Status is 200 OK', function () { pm.response.to.have.status(200); });",
+            "pm.test('Description updated', function () { pm.expect(pm.response.json().description).to.include('Updated 4th Edition'); });"
+          ]}}],
           "request": {
-            "method": "POST",
+            "method": "PUT",
             "header": [
               {"key": "Authorization", "value": "Bearer {{token}}"},
               {"key": "Content-Type", "value": "application/json"}
             ],
-            "body": { "mode": "raw", "raw": "{\"title\": \"SOA with Spring Boot\", \"author\": \"Damu Balaji\", \"isbn\": \"978-0000000001\", \"category\": \"Software Architecture\", \"type\": \"E-Book\", \"description\": \"Service Oriented Architecture implementation guide\", \"totalCopies\": 3}" },
-            "url": { "raw": "{{gateway}}/api/books", "host": ["{{gateway}}"], "path": ["api","books"] }
+            "body": { "mode": "raw", "raw": "{\"title\": \"Introduction to Algorithms\", \"author\": \"Thomas H. Cormen\", \"category\": \"Computer Science\", \"type\": \"Textbook\", \"description\": \"Updated 4th Edition - The comprehensive guide to algorithms and data structures.\"}" },
+            "url": { "raw": "{{gateway}}/api/books/1", "host": ["{{gateway}}"], "path": ["api","books","1"] }
           }
         },
         {
-          "name": "8. Check Book Availability (Book ID 1)",
+          "name": "13. [DELETE] Delete Newly Created Book (Admin Only)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Book deleted (204 No Content)', function () { pm.response.to.have.status(204); });"
+          ]}}],
           "request": {
-            "method": "GET",
+            "method": "DELETE",
             "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
-            "url": { "raw": "{{gateway}}/api/books/1/available", "host": ["{{gateway}}"], "path": ["api","books","1","available"] }
+            "url": { "raw": "{{gateway}}/api/books/{{createdBookId}}", "host": ["{{gateway}}"], "path": ["api","books","{{createdBookId}}"] }
           }
         }
       ]
     },
     {
-      "name": "STEP 3 - Borrow Service (Inter-service demo)",
+      "name": "STEP 3 - Borrow Service & Inter-Service Feign Calls",
       "item": [
         {
-          "name": "9. Borrow Book (triggers Book Service call)",
+          "name": "14. Check Book Availability (Before Borrow)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Available is true', function () { pm.expect(pm.response.json().available).to.be.true; });"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+            "url": { "raw": "{{gateway}}/api/books/1/available", "host": ["{{gateway}}"], "path": ["api","books","1","available"] }
+          }
+        },
+        {
+          "name": "15. Borrow Book (Triggers Feign call to decrement stock)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Borrow record created (201)', function () { pm.response.to.have.status(201); });"
+          ]}}],
           "request": {
             "method": "POST",
             "header": [
@@ -110,7 +215,7 @@
           }
         },
         {
-          "name": "10. Check Book Availability After Borrow",
+          "name": "16. Check Book Availability (After Borrow - Stock Decreased)",
           "request": {
             "method": "GET",
             "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
@@ -118,7 +223,7 @@
           }
         },
         {
-          "name": "11. Get User Active Borrows",
+          "name": "17. Get User Active Borrows",
           "request": {
             "method": "GET",
             "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
@@ -126,7 +231,10 @@
           }
         },
         {
-          "name": "12. Return Book (Borrow ID 1)",
+          "name": "18. Return Book (Borrow ID 1)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Status is 200 OK', function () { pm.response.to.have.status(200); });"
+          ]}}],
           "request": {
             "method": "PUT",
             "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
@@ -136,10 +244,25 @@
       ]
     },
     {
-      "name": "STEP 4 - Fine Service",
+      "name": "STEP 4 - Fine Service CRUD & Penalties",
       "item": [
         {
-          "name": "13. Preview Fine (5 days overdue)",
+          "name": "19. [CREATE] Create Fine Record",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Fine created (201)', function () { pm.response.to.have.status(201); });"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{token}}"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": { "mode": "raw", "raw": "{\"userId\": \"student001\", \"bookId\": 1, \"bookTitle\": \"Introduction to Algorithms\", \"borrowRecordId\": 1, \"overdueDays\": 5}" },
+            "url": { "raw": "{{gateway}}/api/fine/create", "host": ["{{gateway}}"], "path": ["api","fine","create"] }
+          }
+        },
+        {
+          "name": "20. [READ] Preview Fine Calculation (5 days overdue)",
           "request": {
             "method": "GET",
             "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
@@ -147,7 +270,7 @@
           }
         },
         {
-          "name": "14. Get User Fines",
+          "name": "21. [READ] Get User Fines (student001)",
           "request": {
             "method": "GET",
             "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
@@ -155,11 +278,67 @@
           }
         },
         {
-          "name": "15. Get All Fines (Admin)",
+          "name": "22. [READ] Get All Fines in System (Admin Only)",
           "request": {
             "method": "GET",
             "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
             "url": { "raw": "{{gateway}}/api/fine/all", "host": ["{{gateway}}"], "path": ["api","fine","all"] }
+          }
+        },
+        {
+          "name": "23. [UPDATE] Pay Fine (Fine ID 1)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Status is 200 OK', function () { pm.response.to.have.status(200); });",
+            "pm.test('Fine marked as PAID', function () { pm.expect(pm.response.json().status).to.eql('PAID'); });"
+          ]}}],
+          "request": {
+            "method": "PUT",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+            "url": { "raw": "{{gateway}}/api/fine/pay/1", "host": ["{{gateway}}"], "path": ["api","fine","pay","1"] }
+          }
+        },
+        {
+          "name": "24. [DELETE] Waive / Cancel Fine Record (Admin Only)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Fine waived / deleted (204 No Content)', function () { pm.response.to.have.status(204); });"
+          ]}}],
+          "request": {
+            "method": "DELETE",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+            "url": { "raw": "{{gateway}}/api/fine/1", "host": ["{{gateway}}"], "path": ["api","fine","1"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "STEP 5 - Client-Side Load Balancing (Rubric: CRUD with Load Balancing)",
+      "item": [
+        {
+          "name": "25. Load Balancing Test - Gateway Round Robin (Call 1)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "var resp = pm.response.json();",
+            "var servedPort = pm.response.headers.get('X-Served-By-Port') || resp.serverPort;",
+            "pm.test('Response received from microservice', function () { pm.response.to.have.status(200); });",
+            "console.log('>>> Request served by instance on port: ' + servedPort);"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+            "url": { "raw": "{{gateway}}/api/books/loadbalance-info", "host": ["{{gateway}}"], "path": ["api","books","loadbalance-info"] }
+          }
+        },
+        {
+          "name": "26. Load Balancing Test - Gateway Round Robin (Call 2 - Alternate Instance)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "var resp = pm.response.json();",
+            "var servedPort = pm.response.headers.get('X-Served-By-Port') || resp.serverPort;",
+            "pm.test('Response received from microservice', function () { pm.response.to.have.status(200); });",
+            "console.log('>>> Alternate request served by instance on port: ' + servedPort);"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+            "url": { "raw": "{{gateway}}/api/books/loadbalance-info", "host": ["{{gateway}}"], "path": ["api","books","loadbalance-info"] }
           }
         }
       ]

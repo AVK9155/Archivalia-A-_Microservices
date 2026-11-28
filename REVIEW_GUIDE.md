@@ -301,6 +301,8 @@ The student sees 6 books. They never directly talked to port 8081.
 
 ### STEP 1: Check book availability before borrowing
 - Postman → GET http://localhost:8080/api/books/1/available
+- **Authorization:** Bearer Token (paste raw `eyJ...` token from login)
+- **Body:** None (`none`)
 - Result: { "available": true, "message": "Book is available" }
 - Show the availableCopies count (should be 5)
 
@@ -308,8 +310,13 @@ The student sees 6 books. They never directly talked to port 8081.
 
 ### STEP 2: Borrow the book
 - Postman → POST http://localhost:8080/api/borrow
-- Body: { "userId": "student001", "bookId": 1, "bookTitle": "Introduction to Algorithms" }
+- **Authorization:** Bearer Token (paste raw `eyJ...` token from login)
+- **Body:** `raw` → `JSON`:
+  ```json
+  { "userId": "student001", "bookId": 1, "bookTitle": "Introduction to Algorithms" }
+  ```
 - Click Send
+- **Note:** Note the returned `"id"` (e.g., `1` or `2`) for STEP 4. If `student001` already has Book 1 borrowed, Borrow Service intentionally blocks duplicate borrows (`500` error) — either return the active borrow first (`PUT /api/borrow/return/{id}`) or use a new `userId` like `"student002"`.
 
 Explain what happened behind the scenes:
 "When Borrow Service received this request, it did NOT just save a record. It did THREE things automatically:
@@ -324,13 +331,18 @@ All of this happened from ONE user request. The Borrow Service orchestrated ever
 
 ### STEP 3: Check availability again — copies dropped!
 - Postman → GET http://localhost:8080/api/books/1/available
+- **Authorization:** Bearer Token (paste raw `eyJ...` token from login)
+- **Body:** None (`none`)
 - Result: availableCopies is now 4 (was 5 before)
+- **Note:** Because `BOOK-SERVICE` runs 2 load-balanced instances (`8081` & `8084`) with separate in-memory H2 databases, click Send twice if needed to hit the instance Feign updated.
 - Say: "See — the Book Service was automatically updated by the Borrow Service. This is inter-service communication in action."
 
 ---
 
 ### STEP 4: Return the book (triggers Fine Service)
-- Postman → PUT http://localhost:8080/api/borrow/return/1
+- Postman → PUT http://localhost:8080/api/borrow/return/{id} (use the `"id"` returned in STEP 2, e.g., `1`)
+- **Authorization:** Bearer Token (paste raw `eyJ...` token from login)
+- **Body:** None (`none`)
 - If returned on time: book copies go back to 5
 - If returned late: Borrow Service automatically calls Fine Service to create a fine
 

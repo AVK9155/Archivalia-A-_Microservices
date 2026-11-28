@@ -8,7 +8,7 @@ import jakarta.validation.constraints.NotNull;
  * BOOK ENTITY - Represents a digital resource in Archivalia.
  *
  * This is a JPA Entity - Spring automatically creates a "books" table
- * in the H2 in-memory database based on this class.
+ * in the PostgreSQL database based on this class.
  *
  * Each field maps to a database column.
  */

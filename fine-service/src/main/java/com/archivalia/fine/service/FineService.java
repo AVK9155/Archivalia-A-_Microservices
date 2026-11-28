@@ -91,6 +91,13 @@ public class FineService {
     }
 
     /**
+     * DELETE / waive a fine record (admin function).
+     */
+    public void deleteFine(Long fineId) {
+        fineRepository.deleteById(fineId);
+    }
+
+    /**
      * Calculate fine amount for given overdue days (without creating a record).
      * Useful for preview before actual return.
      */
