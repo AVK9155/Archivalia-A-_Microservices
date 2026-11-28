@@ -23,4 +23,10 @@ public interface BorrowRepository extends JpaRepository<BorrowRecord, Long> {
 
     // Check if user already has this book borrowed
     List<BorrowRecord> findByUserIdAndBookIdAndStatus(String userId, Long bookId, BorrowRecord.BorrowStatus status);
+
+    // Count total times a user has borrowed a specific book
+    long countByUserIdAndBookId(String userId, Long bookId);
+
+    // Count currently active borrows for a user
+    long countByUserIdAndStatus(String userId, BorrowRecord.BorrowStatus status);
 }

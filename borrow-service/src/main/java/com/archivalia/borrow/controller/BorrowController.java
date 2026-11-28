@@ -49,8 +49,21 @@ public class BorrowController {
         // Use authenticated user if userId not provided
         if (userId == null) userId = authUser;
 
-        BorrowRecord record = borrowService.borrowBook(userId, bookId, bookTitle);
-        return ResponseEntity.status(HttpStatus.CREATED).body(record);
+        try {
+            BorrowRecord record = borrowService.borrowBook(userId, bookId, bookTitle);
+            return ResponseEntity.status(HttpStatus.CREATED).body(record);
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("error", e.getMessage(), "message", e.getMessage(), "limitReached", true));
+        }
+    }
+
+    /**
+     * Get a user's current borrow count and configured limits.
+     */
+    @GetMapping("/limit/{userId}")
+    public ResponseEntity<Map<String, Object>> getUserLimits(@PathVariable String userId) {
+        return ResponseEntity.ok(borrowService.getUserBorrowLimits(userId));
     }
 
     /**

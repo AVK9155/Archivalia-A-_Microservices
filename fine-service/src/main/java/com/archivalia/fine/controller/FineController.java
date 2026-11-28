@@ -1,6 +1,8 @@
 package com.archivalia.fine.controller;
 
 import com.archivalia.fine.model.Fine;
+import com.archivalia.fine.model.NotificationLog;
+import com.archivalia.fine.service.FineNotificationService;
 import com.archivalia.fine.service.FineService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -29,6 +31,9 @@ public class FineController {
 
     @Autowired
     private FineService fineService;
+
+    @Autowired
+    private FineNotificationService fineNotificationService;
 
     /**
      * CREATE fine - called by Borrow Service via Feign when book returned late.
@@ -113,5 +118,35 @@ public class FineController {
         }
         fineService.deleteFine(fineId);
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Trigger automated email notifications for all overdue books and pending fines.
+     */
+    @PostMapping("/notifications/send")
+    public ResponseEntity<Map<String, Object>> sendAutomatedNotifications() {
+        List<NotificationLog> sent = fineNotificationService.sendAutomatedNotifications();
+        return ResponseEntity.ok(Map.of(
+                "dispatchedCount", sent.size(),
+                "notifications", sent
+        ));
+    }
+
+    /**
+     * Send email notification for a specific user's pending fines.
+     */
+    @PostMapping("/notifications/user/{userId}")
+    public ResponseEntity<List<NotificationLog>> notifyUser(
+            @PathVariable String userId,
+            @RequestParam(required = false) String email) {
+        return ResponseEntity.ok(fineNotificationService.sendNotificationForUser(userId, email));
+    }
+
+    /**
+     * View all sent/simulated email notifications.
+     */
+    @GetMapping("/notifications/history")
+    public ResponseEntity<List<NotificationLog>> getNotificationHistory() {
+        return ResponseEntity.ok(fineNotificationService.getNotificationHistory());
     }
 }

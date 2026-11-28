@@ -27,6 +27,11 @@ eureka:
     prefer-ip-address: true
     instance-id: ${spring.application.name}:${server.port}
 
+# Borrow limits per user
+borrow:
+  max-active-limit: 3
+  max-times-per-book: 2
+
 management:
   endpoints:
     web:

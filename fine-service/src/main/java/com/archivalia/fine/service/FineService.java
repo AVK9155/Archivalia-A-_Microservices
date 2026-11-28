@@ -29,6 +29,9 @@ public class FineService {
     @Autowired
     private FineRepository fineRepository;
 
+    @Autowired
+    private FineNotificationService fineNotificationService;
+
     @Value("${fine.rate-per-day}")
     private Double ratePerDay;
 
@@ -42,6 +45,7 @@ public class FineService {
         Fine saved = fineRepository.save(fine);
         System.out.println(">>> Fine created: User=" + userId + ", Book=" + bookTitle +
                 ", Days=" + overdueDays + ", Amount=Rs." + fine.getAmount());
+        fineNotificationService.notifyNewFine(saved);
         return saved;
     }
 

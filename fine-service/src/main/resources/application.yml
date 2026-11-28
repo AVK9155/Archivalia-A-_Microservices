@@ -31,6 +31,23 @@ eureka:
 fine:
   rate-per-day: 5.0
 
+# Email & Automated Fine Notification settings
+spring.mail:
+  host: ${MAIL_HOST:}
+  port: ${MAIL_PORT:587}
+  username: ${MAIL_USERNAME:}
+  password: ${MAIL_PASSWORD:}
+  properties:
+    mail.smtp.auth: true
+    mail.smtp.starttls.enable: true
+
+notification:
+  email:
+    enabled: ${MAIL_ENABLED:false}
+    from: noreply@archivalia.edu
+    default-domain: archivalia.edu
+  schedule-ms: 60000
+
 management:
   endpoints:
     web:

@@ -5,6 +5,7 @@ import com.archivalia.borrow.client.FineClient;
 import com.archivalia.borrow.model.BorrowRecord;
 import com.archivalia.borrow.repository.BorrowRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -42,6 +43,12 @@ public class BorrowService {
     @Autowired
     private FineClient fineClient;  // Feign client to Fine Service
 
+    @Value("${borrow.max-active-limit:3}")
+    private int maxActiveLimit;
+
+    @Value("${borrow.max-times-per-book:2}")
+    private int maxTimesPerBook;
+
     /**
      * BORROW A BOOK - Main borrowing logic
      */
@@ -51,6 +58,20 @@ public class BorrowService {
                 .findByUserIdAndBookIdAndStatus(userId, bookId, BorrowRecord.BorrowStatus.BORROWED);
         if (!existingBorrows.isEmpty()) {
             throw new RuntimeException("User " + userId + " already has this book borrowed");
+        }
+
+        // Step 1b: Enforce max times a user can borrow the same book
+        long timesBorrowedBook = borrowRepository.countByUserIdAndBookId(userId, bookId);
+        if (timesBorrowedBook >= maxTimesPerBook) {
+            throw new IllegalStateException("Borrow limit reached: User " + userId +
+                    " has already borrowed book #" + bookId + " the maximum " + maxTimesPerBook + " time(s).");
+        }
+
+        // Step 1c: Enforce max active borrows per user
+        long activeBorrows = borrowRepository.countByUserIdAndStatus(userId, BorrowRecord.BorrowStatus.BORROWED);
+        if (activeBorrows >= maxActiveLimit) {
+            throw new IllegalStateException("Active borrow limit reached: User " + userId +
+                    " already has " + activeBorrows + "/" + maxActiveLimit + " active book(s) borrowed.");
         }
 
         // Step 2: Check availability via Book Service (inter-service call!)
@@ -135,5 +156,19 @@ public class BorrowService {
     /** Get all borrow records (admin) */
     public List<BorrowRecord> getAllBorrows() {
         return borrowRepository.findAll();
+    }
+
+    /** Get a user's current borrow count and configured limits */
+    public Map<String, Object> getUserBorrowLimits(String userId) {
+        long activeCount = borrowRepository.countByUserIdAndStatus(userId, BorrowRecord.BorrowStatus.BORROWED);
+        long totalCount = borrowRepository.findByUserId(userId).size();
+        Map<String, Object> limits = new HashMap<>();
+        limits.put("userId", userId);
+        limits.put("activeBorrows", activeCount);
+        limits.put("maxActiveLimit", maxActiveLimit);
+        limits.put("remainingActiveSlots", Math.max(0, maxActiveLimit - activeCount));
+        limits.put("maxTimesPerBook", maxTimesPerBook);
+        limits.put("totalBorrows", totalCount);
+        return limits;
     }
 }
