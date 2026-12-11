@@ -1,0 +1,16 @@
+# Maven build artifacts
+**/target/
+*.jar
+*.war
+*.ear
+
+# Logs
+logs/
+*.log
+
+# IDEs & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
